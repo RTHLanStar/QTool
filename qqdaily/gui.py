@@ -400,8 +400,8 @@ class QQDailyApp:
         self._content_host.pack(fill=tk.BOTH, expand=True)
 
         self._build_view_tasks()
-        self._build_view_toolbox()
         self._build_view_settings()
+        self._build_view_toolbox()
         self._build_view_logs()
 
     def _build_view_toolbox(self) -> None:
@@ -1567,6 +1567,8 @@ class QQDailyApp:
             self.account_combo["values"] = [saved_uin]
             self.account_var.set(saved_uin)
             self._sync_bodian_creds_from_store(saved_uin)
+        if getattr(self, "_toolbox_view", None) is not None:
+            self._toolbox_view.on_account_changed()
 
     def _sync_bodian_creds_from_store(self, uin: str) -> None:
         """若 config 未填波点凭证但 store 已保存该账号的扫码凭证，则自动回填。"""

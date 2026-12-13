@@ -2131,8 +2131,10 @@ class ToolboxView(tk.Frame):
         )
 
     def onebot_endpoint(self) -> tuple[str, str]:
-        url = str(self.app.onebot_url_var.get() or "").strip().rstrip("/")
-        tok = str(self.app.onebot_token_var.get() or "").strip()
+        url_var = getattr(self.app, "onebot_url_var", None)
+        tok_var = getattr(self.app, "onebot_token_var", None)
+        url = str(url_var.get() if url_var is not None else "").strip().rstrip("/")
+        tok = str(tok_var.get() if tok_var is not None else "").strip()
         return url, tok
 
     def preferred_uin(self) -> str:
