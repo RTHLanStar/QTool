@@ -1,0 +1,24 @@
+# 本地运行配置、个人账号状态、快照备份与凭证（严禁提交）
+data/
+
+# 本地逆向探测脚本、网页抓包与调试截图
+scripts/
+
+# Python 编译缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# 临时文件、日志与备份
+*.tmp
+*.log
+*.bak
+
+# 编辑器与系统产物
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
