@@ -179,6 +179,10 @@ class QQDailyApp:
     ):
         _enable_hidpi_awareness()
         self.root = root or tk.Tk()
+        try:
+            self._dpi_scale = max(1.0, min(3.0, float(self.root.winfo_fpixels("1i")) / 96.0))
+        except Exception:
+            self._dpi_scale = 1.0
         self.runner = runner or TaskRunner()
         self.store: AppStore = self.runner.store
 
@@ -213,8 +217,16 @@ class QQDailyApp:
         self._toolbox_view: Optional[ToolboxView] = None
 
         self.root.title("QQDailyTool - QQ 日常任务助手 (独立自用版)")
-        self.root.geometry("1120x760")
-        self.root.minsize(980, 680)
+        sw = max(800, int(self.root.winfo_screenwidth() or 1280))
+        sh = max(600, int(self.root.winfo_screenheight() or 800))
+        win_w = min(self._px(1160), int(sw * 0.90))
+        win_h = min(self._px(780), int(sh * 0.86))
+        min_w = min(self._px(920), int(sw * 0.80))
+        min_h = min(self._px(620), int(sh * 0.75))
+        pos_x = max(0, (sw - win_w) // 2)
+        pos_y = max(0, (sh - win_h) // 2)
+        self.root.geometry(f"{win_w}x{win_h}+{pos_x}+{pos_y}")
+        self.root.minsize(min_w, min_h)
         self.root.configure(bg=PALETTE["bg"])
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
@@ -228,6 +240,10 @@ class QQDailyApp:
         self._poll_job = self.root.after(100, self._poll_queue)
         self._sched_job = self.root.after(15000, self._tick_schedule)
         self._onebot_init_job = self.root.after(250, self._auto_embed_onebot_startup)
+
+    def _px(self, value: int) -> int:
+        """按当前系统 DPI 缩放换算像素尺寸。"""
+        return max(1, int(round(value * self._dpi_scale)))
 
     # ------------------------------------------------------------------ styles
     def _configure_styles(self) -> None:
@@ -285,7 +301,7 @@ class QQDailyApp:
             "Modern.TNotebook.Tab",
             background=PALETTE["bg"],
             foreground=PALETTE["text_secondary"],
-            padding=(16, 8),
+            padding=(self._px(14), self._px(7)),
             font=(_FONT_UI, 9, "bold"),
             borderwidth=0,
         )
@@ -319,7 +335,7 @@ class QQDailyApp:
             background=PALETTE["surface"],
             fieldbackground=PALETTE["surface"],
             foreground=PALETTE["text"],
-            rowheight=26,
+            rowheight=self._px(28),
             borderwidth=0,
             font=(_FONT_UI, 9),
         )
@@ -410,12 +426,13 @@ class QQDailyApp:
         self._view_frames["toolbox"] = view
 
     def _build_sidebar(self, parent: tk.Frame) -> None:
-        sidebar = tk.Frame(parent, bg=PALETTE["sidebar_bg"], width=224)
+        sidebar_w = self._px(244)
+        sidebar = tk.Frame(parent, bg=PALETTE["sidebar_bg"], width=sidebar_w)
         sidebar.pack(side=tk.LEFT, fill=tk.Y)
         sidebar.pack_propagate(False)
 
         # 品牌抬头
-        brand = tk.Frame(sidebar, bg=PALETTE["sidebar_bg"], padx=16, pady=18)
+        brand = tk.Frame(sidebar, bg=PALETTE["sidebar_bg"], padx=self._px(14), pady=self._px(16))
         brand.pack(fill=tk.X)
 
         logo = tk.Label(
@@ -425,12 +442,12 @@ class QQDailyApp:
             fg="#FFFFFF",
             font=(_FONT_UI, 11, "bold"),
             width=3,
-            pady=5,
+            pady=self._px(4),
         )
         logo.pack(side=tk.LEFT)
 
-        title_box = tk.Frame(brand, bg=PALETTE["sidebar_bg"], padx=10)
-        title_box.pack(side=tk.LEFT, fill=tk.X)
+        title_box = tk.Frame(brand, bg=PALETTE["sidebar_bg"], padx=self._px(9))
+        title_box.pack(side=tk.LEFT, fill=tk.X, expand=True)
         tk.Label(
             title_box,
             text="QQDailyTool",
@@ -448,9 +465,9 @@ class QQDailyApp:
             anchor="w",
         ).pack(anchor="w")
 
-        tk.Frame(sidebar, bg="#1E293B", height=1).pack(fill=tk.X, padx=14, pady=(0, 12))
+        tk.Frame(sidebar, bg="#1E293B", height=1).pack(fill=tk.X, padx=self._px(14), pady=(0, self._px(10)))
 
-        nav_wrap = tk.Frame(sidebar, bg=PALETTE["sidebar_bg"], padx=10)
+        nav_wrap = tk.Frame(sidebar, bg=PALETTE["sidebar_bg"], padx=self._px(10))
         nav_wrap.pack(fill=tk.X)
 
         self._log_nav_badge_var = tk.StringVar(value="0")
@@ -462,10 +479,10 @@ class QQDailyApp:
         ]
         for key, icon, label, badge_var in nav_defs:
             row = tk.Frame(nav_wrap, bg=PALETTE["sidebar_bg"], cursor="hand2")
-            row.pack(fill=tk.X, pady=3)
-            ind = tk.Frame(row, bg=PALETTE["sidebar_bg"], width=4)
+            row.pack(fill=tk.X, pady=self._px(3))
+            ind = tk.Frame(row, bg=PALETTE["sidebar_bg"], width=self._px(4))
             ind.pack(side=tk.LEFT, fill=tk.Y)
-            inner = tk.Frame(row, bg=PALETTE["sidebar_bg"], padx=10, pady=9)
+            inner = tk.Frame(row, bg=PALETTE["sidebar_bg"], padx=self._px(10), pady=self._px(8))
             inner.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             lbl = tk.Label(
                 inner,
@@ -484,8 +501,8 @@ class QQDailyApp:
                     bg="#334155",
                     fg="#E2E8F0",
                     font=(_FONT_UI, 8, "bold"),
-                    padx=6,
-                    pady=1,
+                    padx=self._px(6),
+                    pady=self._px(1),
                 )
                 badge_lbl.pack(side=tk.RIGHT)
 
@@ -500,15 +517,16 @@ class QQDailyApp:
             }
 
         # 底部安全提示与今日进度卡
+        card_wrap_w = max(160, sidebar_w - self._px(52))
         bottom_card = tk.Frame(
             sidebar,
             bg=PALETTE["sidebar_card"],
-            padx=12,
-            pady=12,
+            padx=self._px(12),
+            pady=self._px(10),
             highlightthickness=1,
             highlightbackground="#334155",
         )
-        bottom_card.pack(side=tk.BOTTOM, fill=tk.X, padx=12, pady=14)
+        bottom_card.pack(side=tk.BOTTOM, fill=tk.X, padx=self._px(12), pady=self._px(12))
 
         self._sidebar_done_var = tk.StringVar(value="今日拓展进度：待查询")
         tk.Label(
@@ -518,7 +536,9 @@ class QQDailyApp:
             fg="#93C5FD",
             font=(_FONT_UI, 9, "bold"),
             anchor="w",
-        ).pack(fill=tk.X, pady=(0, 6))
+            justify=tk.LEFT,
+            wraplength=card_wrap_w,
+        ).pack(fill=tk.X, pady=(0, self._px(5)))
 
         tk.Label(
             bottom_card,
@@ -533,6 +553,7 @@ class QQDailyApp:
             font=(_FONT_UI, 8),
             justify=tk.LEFT,
             anchor="w",
+            wraplength=card_wrap_w,
         ).pack(fill=tk.X)
 
     def _build_topbar(self, parent: tk.Frame) -> None:
@@ -666,7 +687,7 @@ class QQDailyApp:
             font=(_FONT_UI, 10, "bold"),
             anchor="w",
             justify=tk.LEFT,
-            wraplength=580,
+            wraplength=self._px(560),
         ).pack(fill=tk.X, anchor="w")
 
         self.summary_var = tk.StringVar(value="今日状态：暂无记录")
@@ -678,7 +699,7 @@ class QQDailyApp:
             font=(_FONT_UI, 9),
             anchor="w",
             justify=tk.LEFT,
-            wraplength=580,
+            wraplength=self._px(560),
         ).pack(fill=tk.X, anchor="w", pady=(5, 0))
 
         hero_right = tk.Frame(hero, bg=PALETTE["surface"])
@@ -1432,7 +1453,7 @@ class QQDailyApp:
             font=(_FONT_UI, 8),
             anchor="w",
             justify=tk.LEFT,
-            wraplength=780,
+            wraplength=self._px(760),
         ).pack(fill=tk.X)
 
     def _build_tab_music_bodian(self) -> None:

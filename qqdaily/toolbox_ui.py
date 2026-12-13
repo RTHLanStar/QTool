@@ -383,12 +383,12 @@ class _BatchTextEditorTab(tk.Frame):
         self.tree.heading("new_val", text=f"预览新{self.value_label}")
         self.tree.heading("status", text="字节 / 状态")
 
-        self.tree.column("sel", width=44, minwidth=40, anchor="center", stretch=False)
-        self.tree.column("name", width=180, minwidth=120, anchor="w")
-        self.tree.column("target_id", width=110, minwidth=90, anchor="center", stretch=False)
-        self.tree.column("old_val", width=165, minwidth=110, anchor="w")
-        self.tree.column("new_val", width=195, minwidth=130, anchor="w")
-        self.tree.column("status", width=165, minwidth=120, anchor="w")
+        self.tree.column("sel", width=self.toolbox.px(44), minwidth=self.toolbox.px(40), anchor="center", stretch=False)
+        self.tree.column("name", width=self.toolbox.px(180), minwidth=self.toolbox.px(120), anchor="w")
+        self.tree.column("target_id", width=self.toolbox.px(110), minwidth=self.toolbox.px(90), anchor="center", stretch=False)
+        self.tree.column("old_val", width=self.toolbox.px(165), minwidth=self.toolbox.px(110), anchor="w")
+        self.tree.column("new_val", width=self.toolbox.px(195), minwidth=self.toolbox.px(130), anchor="w")
+        self.tree.column("status", width=self.toolbox.px(165), minwidth=self.toolbox.px(120), anchor="w")
 
         vsb = ttk.Scrollbar(table_wrap, orient=tk.VERTICAL, command=self.tree.yview)
         self.tree.configure(yscrollcommand=vsb.set)
@@ -699,7 +699,7 @@ class _BatchTextEditorTab(tk.Frame):
 
         dlg = tk.Toplevel(self.toolbox)
         dlg.title(f"单行覆写{self.value_label} - {name}")
-        dlg.geometry("440x180")
+        dlg.geometry(self.toolbox.dialog_geometry(440, 190))
         dlg.resizable(False, False)
         dlg.configure(bg=PALETTE["surface"])
         dlg.transient(self.toolbox.winfo_toplevel())
@@ -792,7 +792,7 @@ class _BatchTextEditorTab(tk.Frame):
     def _on_paste_ids(self) -> None:
         dlg = tk.Toplevel(self.toolbox)
         dlg.title("批量粘贴" + ("群号" if self.is_group else "QQ号"))
-        dlg.geometry("420x270")
+        dlg.geometry(self.toolbox.dialog_geometry(420, 270))
         dlg.configure(bg=PALETTE["surface"])
         dlg.transient(self.toolbox.winfo_toplevel())
 
@@ -1027,7 +1027,7 @@ class _BatchTextEditorTab(tk.Frame):
 
         dlg = tk.Toplevel(self.toolbox)
         dlg.title(f"{self.value_label}备份与一键回滚（QQ: {uin}）")
-        dlg.geometry("760x540")
+        dlg.geometry(self.toolbox.dialog_geometry(760, 540))
         dlg.configure(bg=PALETTE["surface"])
         dlg.transient(self.toolbox.winfo_toplevel())
 
@@ -1053,10 +1053,10 @@ class _BatchTextEditorTab(tk.Frame):
         snap_tree.heading("count", text="包含条数")
         snap_tree.heading("note", text="备注")
         snap_tree.heading("id", text="快照 ID")
-        snap_tree.column("created_at", width=160, anchor="center", stretch=False)
-        snap_tree.column("count", width=80, anchor="center", stretch=False)
-        snap_tree.column("note", width=280, anchor="w")
-        snap_tree.column("id", width=180, anchor="center", stretch=False)
+        snap_tree.column("created_at", width=self.toolbox.px(160), anchor="center", stretch=False)
+        snap_tree.column("count", width=self.toolbox.px(80), anchor="center", stretch=False)
+        snap_tree.column("note", width=self.toolbox.px(280), anchor="w")
+        snap_tree.column("id", width=self.toolbox.px(180), anchor="center", stretch=False)
         snap_tree.pack(fill=tk.X, pady=(0, 10))
 
         detail_tree = ttk.Treeview(
@@ -1069,10 +1069,10 @@ class _BatchTextEditorTab(tk.Frame):
         detail_tree.heading("tid", text="群号" if self.is_group else "QQ号")
         detail_tree.heading("old_val", text=f"将恢复为（原{self.value_label}）")
         detail_tree.heading("new_val", text="快照记录的新值")
-        detail_tree.column("name", width=180, anchor="w")
-        detail_tree.column("tid", width=110, anchor="center", stretch=False)
-        detail_tree.column("old_val", width=200, anchor="w")
-        detail_tree.column("new_val", width=200, anchor="w")
+        detail_tree.column("name", width=self.toolbox.px(180), anchor="w")
+        detail_tree.column("tid", width=self.toolbox.px(110), anchor="center", stretch=False)
+        detail_tree.column("old_val", width=self.toolbox.px(200), anchor="w")
+        detail_tree.column("new_val", width=self.toolbox.px(200), anchor="w")
         detail_tree.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
 
         snaps_cache: dict[str, dict[str, Any]] = {}
@@ -1496,7 +1496,7 @@ class _GroupLeaveTab(tk.Frame):
             padx=10,
             pady=7,
             anchor="w",
-            wraplength=820,
+            wraplength=self.toolbox.px(780),
             justify=tk.LEFT,
         ).pack(fill=tk.X, pady=(0, 8))
 
@@ -1577,12 +1577,12 @@ class _GroupLeaveTab(tk.Frame):
         self.tree.heading("member_count", text="成员数")
         self.tree.heading("role", text="我的角色")
         self.tree.heading("status", text="保护/执行状态")
-        self.tree.column("sel", width=95, anchor="center", stretch=False)
-        self.tree.column("group_name", width=230, anchor="w")
-        self.tree.column("group_id", width=115, anchor="center", stretch=False)
-        self.tree.column("member_count", width=75, anchor="center", stretch=False)
-        self.tree.column("role", width=85, anchor="center", stretch=False)
-        self.tree.column("status", width=170, anchor="w")
+        self.tree.column("sel", width=self.toolbox.px(95), anchor="center", stretch=False)
+        self.tree.column("group_name", width=self.toolbox.px(230), anchor="w")
+        self.tree.column("group_id", width=self.toolbox.px(115), anchor="center", stretch=False)
+        self.tree.column("member_count", width=self.toolbox.px(75), anchor="center", stretch=False)
+        self.tree.column("role", width=self.toolbox.px(85), anchor="center", stretch=False)
+        self.tree.column("status", width=self.toolbox.px(170), anchor="w")
 
         vsb = ttk.Scrollbar(wrap, orient=tk.VERTICAL, command=self.tree.yview)
         self.tree.configure(yscrollcommand=vsb.set)
@@ -1796,7 +1796,7 @@ class _GroupLeaveTab(tk.Frame):
         # 严格二次确认弹窗
         dlg = tk.Toplevel(self.toolbox)
         dlg.title("高危操作二次确认：批量退群")
-        dlg.geometry("540x430")
+        dlg.geometry(self.toolbox.dialog_geometry(540, 430))
         dlg.configure(bg=PALETTE["surface"])
         dlg.transient(self.toolbox.winfo_toplevel())
 
@@ -2000,7 +2000,7 @@ class _OnlineStatusTab(tk.Frame):
             variable=self.battery_var,
             bg=PALETTE["surface_muted"],
             highlightthickness=0,
-            length=220,
+            length=self.toolbox.px(220),
         ).pack(side=tk.LEFT, padx=8)
 
         # 自定义状态码
@@ -2102,6 +2102,19 @@ class ToolboxView(tk.Frame):
         self.app = app
         self._active_cancel: Optional[threading.Event] = None
         self._build_ui()
+
+    def px(self, value: int) -> int:
+        fn = getattr(self.app, "_px", None)
+        if callable(fn):
+            return int(fn(value))
+        return int(value)
+
+    def dialog_geometry(self, w: int, h: int) -> str:
+        sw = max(800, int(self.winfo_screenwidth() or 1280))
+        sh = max(600, int(self.winfo_screenheight() or 800))
+        rw = min(self.px(w), int(sw * 0.88))
+        rh = min(self.px(h), int(sh * 0.85))
+        return f"{rw}x{rh}"
 
     def make_btn(
         self,
