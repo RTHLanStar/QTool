@@ -245,6 +245,36 @@ class QQDailyApp:
         """按当前系统 DPI 缩放换算像素尺寸。"""
         return max(1, int(round(value * self._dpi_scale)))
 
+    def _dialog_geometry(self, logical_w: int, logical_h: int) -> str:
+        """按系统 DPI 缩放弹窗尺寸并居中显示，避免超出屏幕边界。"""
+        sw = max(800, int(self.root.winfo_screenwidth() or 1280))
+        sh = max(600, int(self.root.winfo_screenheight() or 800))
+        w = min(self._px(logical_w), int(sw * 0.88))
+        h = min(self._px(logical_h), int(sh * 0.85))
+        x = max(0, (sw - w) // 2)
+        y = max(0, (sh - h) // 2)
+        return f"{w}x{h}+{x}+{y}"
+
+    def _fit_dialog_to_content(
+        self,
+        dlg: tk.Toplevel,
+        body: tk.Widget,
+        min_logical_w: int,
+        min_logical_h: int,
+    ) -> None:
+        """根据内容实际所需尺寸自适应弹窗大小，防止高 DPI 下控件被裁切。"""
+        dlg.update_idletasks()
+        sw = max(800, int(self.root.winfo_screenwidth() or 1280))
+        sh = max(600, int(self.root.winfo_screenheight() or 800))
+        req_w = body.winfo_reqwidth() + self._px(16)
+        req_h = body.winfo_reqheight() + self._px(20)
+        w = min(max(self._px(min_logical_w), req_w), int(sw * 0.90))
+        h = min(max(self._px(min_logical_h), req_h), int(sh * 0.86))
+        x = max(0, (sw - w) // 2)
+        y = max(0, (sh - h) // 2)
+        dlg.geometry(f"{w}x{h}+{x}+{y}")
+        dlg.minsize(min(w, self._px(min_logical_w)), min(h, self._px(min_logical_h)))
+
     # ------------------------------------------------------------------ styles
     def _configure_styles(self) -> None:
         style = ttk.Style()
@@ -1284,8 +1314,8 @@ class QQDailyApp:
         row_qun.pack(fill=tk.X, pady=(0, 8))
         tk.Label(row_qun, text="群打卡自定义消息:", bg=PALETTE["surface"], fg=PALETTE["text"]).pack(side=tk.LEFT)
         self.qun_msg_var = tk.StringVar(value="每日打卡")
-        ttk.Entry(row_qun, textvariable=self.qun_msg_var, width=14, style="Modern.TEntry").pack(
-            side=tk.LEFT, padx=(6, 8)
+        ttk.Entry(row_qun, textvariable=self.qun_msg_var, width=22, style="Modern.TEntry").pack(
+            side=tk.LEFT, padx=(6, 12), fill=tk.X, expand=True
         )
         self.qun_napcat_sign_var = tk.BooleanVar(value=True)
         ttk.Checkbutton(
@@ -1293,38 +1323,41 @@ class QQDailyApp:
             text="同步原生打卡(NapCat)",
             variable=self.qun_napcat_sign_var,
             style="Setting.TCheckbutton",
-        ).pack(side=tk.LEFT, padx=(0, 8))
-        tk.Label(row_qun, text="OneBot:", bg=PALETTE["surface"], fg=PALETTE["text"]).pack(side=tk.LEFT)
+        ).pack(side=tk.LEFT)
+
+        row_onebot = tk.Frame(tab, bg=PALETTE["surface"])
+        row_onebot.pack(fill=tk.X, pady=(0, 8))
+        tk.Label(row_onebot, text="OneBot HTTP:", bg=PALETTE["surface"], fg=PALETTE["text"]).pack(side=tk.LEFT)
         self.onebot_url_var = tk.StringVar()
-        ttk.Entry(row_qun, textvariable=self.onebot_url_var, width=20, style="Modern.TEntry").pack(
-            side=tk.LEFT, padx=(6, 8), fill=tk.X, expand=True
+        ttk.Entry(row_onebot, textvariable=self.onebot_url_var, width=24, style="Modern.TEntry").pack(
+            side=tk.LEFT, padx=(6, 10), fill=tk.X, expand=True
         )
-        tk.Label(row_qun, text="Token:", bg=PALETTE["surface"], fg=PALETTE["text"]).pack(side=tk.LEFT)
+        tk.Label(row_onebot, text="Token:", bg=PALETTE["surface"], fg=PALETTE["text"]).pack(side=tk.LEFT)
         self.onebot_token_var = tk.StringVar()
-        ttk.Entry(row_qun, textvariable=self.onebot_token_var, width=12, show="*", style="Modern.TEntry").pack(
-            side=tk.LEFT, padx=(6, 8)
+        ttk.Entry(row_onebot, textvariable=self.onebot_token_var, width=16, show="*", style="Modern.TEntry").pack(
+            side=tk.LEFT, padx=(6, 10)
         )
         self.onebot_probe_btn = self._make_flat_button(
-            row_qun,
+            row_onebot,
             text="检测连通",
             command=self._on_probe_onebot,
             bg=PALETTE["surface_muted"],
             fg=PALETTE["text"],
             hover_bg=PALETTE["accent_soft"],
             font=(_FONT_UI, 8, "bold"),
-            padx=8,
+            padx=10,
             pady=4,
         )
         self.onebot_probe_btn.pack(side=tk.LEFT, padx=(0, 6))
         self.onebot_mgr_btn = self._make_flat_button(
-            row_qun,
+            row_onebot,
             text="本地 OneBot",
             command=self._open_onebot_manager_dialog,
             bg=PALETTE["accent_soft"],
             fg=PALETTE["accent"],
             hover_bg=PALETTE["accent_border"],
             font=(_FONT_UI, 8, "bold"),
-            padx=10,
+            padx=12,
             pady=4,
         )
         self.onebot_mgr_btn.pack(side=tk.LEFT)
@@ -2174,7 +2207,8 @@ class QQDailyApp:
             return
         dlg = tk.Toplevel(self.root)
         dlg.title(f"{title}（共 {len(friends)} 位）")
-        dlg.geometry("560x450")
+        dlg.geometry(self._dialog_geometry(580, 480))
+        dlg.resizable(True, True)
         dlg.configure(bg=PALETTE["surface"])
         dlg.transient(self.root)
 
@@ -2255,7 +2289,7 @@ class QQDailyApp:
         """弹出可多关键词检索与批量操作的选群弹窗，勾好后一键填入白名单并保存。"""
         dlg = tk.Toplevel(self.root)
         dlg.title(f"批量选择群打卡白名单（共获取到 {len(groups)} 个群）")
-        dlg.geometry("660x560")
+        dlg.geometry(self._dialog_geometry(680, 580))
         dlg.resizable(True, True)
         dlg.configure(bg=PALETTE["surface"])
         dlg.transient(self.root)
@@ -2402,7 +2436,7 @@ class QQDailyApp:
         def _open_paste_dialog() -> None:
             sub = tk.Toplevel(dlg)
             sub.title("批量粘贴群号")
-            sub.geometry("420x280")
+            sub.geometry(self._dialog_geometry(460, 300))
             sub.configure(bg=PALETTE["surface"])
             sub.transient(dlg)
             box = tk.Frame(sub, bg=PALETTE["surface"], padx=14, pady=12)
@@ -2618,9 +2652,9 @@ class QQDailyApp:
 
         dlg = tk.Toplevel(self.root)
         dlg.title("本地 OneBot v11 一键构建与启动")
-        dlg.geometry("670x510")
+        dlg.geometry(self._dialog_geometry(760, 560))
         dlg.configure(bg=PALETTE["surface"])
-        dlg.resizable(False, False)
+        dlg.resizable(True, True)
         dlg.transient(self.root)
         self._onebot_dialog = dlg
 
@@ -2629,7 +2663,7 @@ class QQDailyApp:
         sign_url_var = tk.StringVar()
         napcat_import_var = tk.StringVar()
 
-        body = tk.Frame(dlg, bg=PALETTE["surface"], padx=18, pady=14)
+        body = tk.Frame(dlg, bg=PALETTE["surface"], padx=self._px(16), pady=self._px(14))
         body.pack(fill=tk.BOTH, expand=True)
 
         tk.Label(
@@ -2639,10 +2673,19 @@ class QQDailyApp:
             fg=PALETTE["text"],
             font=(_FONT_UI, 10, "bold"),
             anchor="w",
-        ).pack(fill=tk.X, pady=(0, 10))
+            justify=tk.LEFT,
+            wraplength=self._px(700),
+        ).pack(fill=tk.X, pady=(0, self._px(10)))
 
-        eng_box = tk.Frame(body, bg=PALETTE["surface_muted"], padx=12, pady=10, highlightthickness=1, highlightbackground=PALETTE["border"])
-        eng_box.pack(fill=tk.X, pady=(0, 10))
+        eng_box = tk.Frame(
+            body,
+            bg=PALETTE["surface_muted"],
+            padx=self._px(12),
+            pady=self._px(10),
+            highlightthickness=1,
+            highlightbackground=PALETTE["border"],
+        )
+        eng_box.pack(fill=tk.X, pady=(0, self._px(10)))
         engines = [
             ("builtin", "内置零下载服务（秒启：无需下载任何包，直接复用本机 QQ 暴露 http://127.0.0.1:3000）"),
             ("napcat", "NapCatQQ v4.18.42（推荐扩展：解锁名片赞/回赞、好友续火、原生群打卡，支持导入已有目录）"),
@@ -2657,7 +2700,7 @@ class QQDailyApp:
                 variable=self._onebot_engine_var,
                 command=lambda: _refresh_mode_ui(),
                 style="Setting.TCheckbutton",
-            ).pack(anchor="w", pady=2)
+            ).pack(anchor="w", pady=self._px(2))
 
         ttk.Checkbutton(
             body,
@@ -2665,10 +2708,10 @@ class QQDailyApp:
             variable=self.onebot_auto_embed_var,
             command=lambda: self._save_ui_config(silent=True),
             style="Setting.TCheckbutton",
-        ).pack(anchor="w", pady=(0, 8))
+        ).pack(anchor="w", pady=(0, self._px(8)))
 
         row_net = tk.Frame(body, bg=PALETTE["surface"])
-        row_net.pack(fill=tk.X, pady=(0, 8))
+        row_net.pack(fill=tk.X, pady=(0, self._px(8)))
         tk.Label(row_net, text="HTTP 端口:", bg=PALETTE["surface"], fg=PALETTE["text"]).pack(side=tk.LEFT)
         ttk.Spinbox(row_net, from_=1024, to=65535, textvariable=self._onebot_port_var, width=7, style="Modern.TSpinbox").pack(
             side=tk.LEFT, padx=(6, 12)
@@ -2690,14 +2733,23 @@ class QQDailyApp:
             fg=PALETTE["text"],
             hover_bg=PALETTE["accent_soft"],
             font=(_FONT_UI, 8),
-            padx=8,
-            pady=3,
+            padx=self._px(8),
+            pady=self._px(3),
         ).pack(side=tk.LEFT)
 
         extra_frame = tk.Frame(body, bg=PALETTE["surface"])
-        extra_frame.pack(fill=tk.X, pady=(0, 8))
+        extra_frame.pack(fill=tk.X, pady=(0, self._px(8)))
         extra_hint_var = tk.StringVar()
-        extra_lbl = tk.Label(extra_frame, textvariable=extra_hint_var, bg=PALETTE["surface"], fg=PALETTE["text_secondary"], font=(_FONT_UI, 8), anchor="w")
+        extra_lbl = tk.Label(
+            extra_frame,
+            textvariable=extra_hint_var,
+            bg=PALETTE["surface"],
+            fg=PALETTE["text_secondary"],
+            font=(_FONT_UI, 8),
+            anchor="w",
+            justify=tk.LEFT,
+            wraplength=self._px(680),
+        )
         ll_row = tk.Frame(extra_frame, bg=PALETTE["surface"])
         tk.Label(ll_row, text="LLBot Auth Token(选填):", bg=PALETTE["surface"], fg=PALETTE["text"]).pack(side=tk.LEFT)
         ttk.Entry(ll_row, textvariable=auth_tok_var, width=28, show="*", style="Modern.TEntry").pack(side=tk.LEFT, padx=(6, 8), fill=tk.X, expand=True)
@@ -2732,8 +2784,15 @@ class QQDailyApp:
             pady=3,
         ).pack(side=tk.LEFT)
 
-        status_box = tk.Frame(body, bg=PALETTE["surface_muted"], padx=12, pady=8, highlightthickness=1, highlightbackground=PALETTE["border"])
-        status_box.pack(fill=tk.X, pady=(4, 12))
+        status_box = tk.Frame(
+            body,
+            bg=PALETTE["surface_muted"],
+            padx=self._px(12),
+            pady=self._px(8),
+            highlightthickness=1,
+            highlightbackground=PALETTE["border"],
+        )
+        status_box.pack(fill=tk.X, pady=(self._px(4), self._px(12)))
         tk.Label(
             status_box,
             textvariable=status_var,
@@ -2741,7 +2800,7 @@ class QQDailyApp:
             fg=PALETTE["accent"],
             font=(_FONT_UI, 9),
             anchor="w",
-            wraplength=590,
+            wraplength=self._px(680),
             justify=tk.LEFT,
         ).pack(fill=tk.X)
 
@@ -2950,6 +3009,7 @@ class QQDailyApp:
 
         dlg.protocol("WM_DELETE_WINDOW", _close_ob_dlg)
         _refresh_mode_ui()
+        self._fit_dialog_to_content(dlg, body, 760, 540)
 
     def on_bodian_qr_login(self) -> None:
         """弹出波点音乐扫码登录对话框并在后台轮询扫码状态。"""
@@ -2959,9 +3019,9 @@ class QQDailyApp:
 
         dlg = tk.Toplevel(self.root)
         dlg.title("波点音乐扫码登录")
-        dlg.geometry("520x220")
+        dlg.geometry(self._dialog_geometry(540, 260))
         dlg.configure(bg=PALETTE["surface"])
-        dlg.resizable(False, False)
+        dlg.resizable(True, True)
         dlg.transient(self.root)
         self._qr_dialog = dlg
 
@@ -2971,7 +3031,7 @@ class QQDailyApp:
         status_var = tk.StringVar(value="正在向波点音乐申请登录二维码...")
         qr_url_var = tk.StringVar(value="")
 
-        body = tk.Frame(dlg, bg=PALETTE["surface"], padx=16, pady=16)
+        body = tk.Frame(dlg, bg=PALETTE["surface"], padx=self._px(16), pady=self._px(16))
         body.pack(fill=tk.BOTH, expand=True)
 
         tk.Label(
@@ -2980,7 +3040,7 @@ class QQDailyApp:
             bg=PALETTE["surface"],
             fg=PALETTE["text"],
             font=(_FONT_UI, 9, "bold"),
-            wraplength=480,
+            wraplength=self._px(490),
             anchor="w",
         ).pack(anchor="w", pady=(0, 8))
 
